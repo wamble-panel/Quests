@@ -64,7 +64,7 @@ but expected to work.
 | 1.13.2 - 1.16.4    | 11                                | 1.8 (limit: [ASM 7.1 - 8.0.1](https://asm.ow2.io/versions.html))                                    |
 | 1.16.5 - 1.19.4    | 17 (read the caution below)       | 11, 1.8 (limit: [ASM 9.1 - 9.4](https://asm.ow2.io/versions.html))                                  |
 | 1.20 - 1.21.4      | 21                                | 17, 11, 1.8 (limit: [ASM 9.5 - 9.7.1](https://asm.ow2.io/versions.html))                            |
-| 1.21.5 - 26.1.2    | 25                                | 21, 17, 11, 1.8 (limit: [ASM 9.8 - 9.9.1](https://asm.ow2.io/versions.html))                        |
+| 1.21.5 - 26.2      | 25                                | 21, 17, 11, 1.8 (limit: [ASM 9.8 - 9.9.1](https://asm.ow2.io/versions.html))                        |
 
 {: .caution }
 Please note that downgraded versions (e.g., the one downgraded to Java 17) may require

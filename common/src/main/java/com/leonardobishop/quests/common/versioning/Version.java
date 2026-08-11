@@ -114,32 +114,105 @@ public final class Version implements Comparable<Version> {
         return this.compareTo(other) < 0;
     }
 
-    @SuppressWarnings("PointlessArithmeticExpression")
+    /**
+     * Compares two versions part by part.
+     *
+     * <p>
+     * Parts which are not present in one of the versions are treated as zeros, so {@code 26.2}
+     * and {@code 26.2.0} are equal. Custom parts (such as the {@code build} one used by Paper
+     * in {@code 26.2.build.111-stable}) carry no precedence on their own - a version which only
+     * continues with a custom part is equal to the one which ends earlier, so {@code 26.2.build.111}
+     * and {@code 26.2} are equal as well. Two versions sharing the same custom part are still
+     * compared by the parts following it, so {@code 26.2.build.111} is higher than {@code 26.2.build.92}.
+     * </p>
+     */
     @Override
     public int compareTo(final Version other) {
-        final int commonLength = Math.min(this.versionParts.length, other.versionParts.length);
+        final int thisCoreLength = coreLength(this.versionParts);
+        final int otherCoreLength = coreLength(other.versionParts);
+
+        final int coreDiff = compareParts(this.versionParts, 0, thisCoreLength, other.versionParts, 0, otherCoreLength);
+
+        if (coreDiff != 0) {
+            return coreDiff;
+        }
+
+        // both versions describe the same release, so only the custom parts are left to compare
+        final boolean thisHasCustomPart = thisCoreLength != this.versionParts.length;
+        final boolean otherHasCustomPart = otherCoreLength != other.versionParts.length;
+
+        // a custom part on its own carries no precedence, e.g. 26.2.build.111 is a build of 26.2
+        if (!thisHasCustomPart || !otherHasCustomPart) {
+            return 0;
+        }
+
+        final int customPartDiff = this.versionParts[thisCoreLength] - other.versionParts[otherCoreLength];
+
+        if (customPartDiff != 0) {
+            return customPartDiff;
+        }
+
+        return compareParts(
+                this.versionParts, thisCoreLength + 1, this.versionParts.length,
+                other.versionParts, otherCoreLength + 1, other.versionParts.length
+        );
+    }
+
+    /**
+     * Gets the amount of the leading numeric parts of the given version parts, which is the index
+     * of the first custom part or the total amount of the parts if there is no custom part at all.
+     */
+    private static int coreLength(final int[] versionParts) {
+        for (int i = 0; i < versionParts.length; i++) {
+            if (versionParts[i] < MIN_INT_PART_VALUE) {
+                return i;
+            }
+        }
+
+        return versionParts.length;
+    }
+
+    private static int compareParts(final int[] parts, final int fromIndex, final int toIndex,
+                                    final int[] otherParts, final int otherFromIndex, final int otherToIndex) {
+        final int length = toIndex - fromIndex;
+        final int otherLength = otherToIndex - otherFromIndex;
+        final int commonLength = Math.min(length, otherLength);
 
         for (int i = 0; i < commonLength; i++) {
-            final int diff = this.versionParts[i] - other.versionParts[i];
+            final int versionPart = parts[fromIndex + i];
+            final int otherVersionPart = otherParts[otherFromIndex + i];
+
+            // custom part values are close to Integer.MIN_VALUE, so subtracting them could overflow
+            if (versionPart < MIN_INT_PART_VALUE || otherVersionPart < MIN_INT_PART_VALUE) {
+                final int comparison = Integer.compare(versionPart, otherVersionPart);
+
+                if (comparison != 0) {
+                    return comparison;
+                }
+
+                continue;
+            }
+
+            final int diff = versionPart - otherVersionPart;
 
             if (diff != 0) {
                 return diff;
             }
         }
 
-        for (int i = commonLength; i < this.versionParts.length; i++) {
-            final int diff = this.versionParts[i] - 0;
+        for (int i = commonLength; i < length; i++) {
+            final int versionPart = parts[fromIndex + i];
 
-            if (diff != 0) {
-                return diff;
+            if (versionPart != 0) {
+                return versionPart;
             }
         }
 
-        for (int i = commonLength; i < other.versionParts.length; i++) {
-            final int diff = 0 - other.versionParts[i];
+        for (int i = commonLength; i < otherLength; i++) {
+            final int otherVersionPart = otherParts[otherFromIndex + i];
 
-            if (diff != 0) {
-                return diff;
+            if (otherVersionPart != 0) {
+                return -otherVersionPart;
             }
         }
 

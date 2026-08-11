@@ -2,6 +2,7 @@ package com.leonardobishop.quests.bukkit.util.chat;
 
 import com.leonardobishop.quests.common.config.ConfigProblem;
 import com.leonardobishop.quests.common.plugin.Quests;
+import com.leonardobishop.quests.common.versioning.Version;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
@@ -20,19 +21,18 @@ public final class Chat {
     private static MiniMessageParser miniMessageParser;
 
     static {
-        String[] versionPartStrings = Bukkit.getBukkitVersion().split("-", 2)[0].split("\\.", 3);
-        int versionPartCount = versionPartStrings.length;
-
-        int[] versionParts = new int[versionPartCount];
-        for (int i = 0; i < versionPartCount; i++) {
-            try {
-                versionParts[i] = Integer.parseInt(versionPartStrings[i]);
-            } catch (NumberFormatException ignored) {
-                versionParts[i] = 0;
-            }
+        Version serverVersion;
+        try {
+            serverVersion = Version.fromString(Bukkit.getBukkitVersion());
+        } catch (IllegalArgumentException ignored) {
+            // all server versions supported by Quests fulfill this format,
+            // so we assume that some future version can possibly break it,
+            // and we want to use the modern adapter in such a case
+            serverVersion = Version.UNKNOWN;
         }
 
-        if (versionParts[0] <= 1 && versionParts[1] <= 15) {
+        // hex colors were introduced in 1.16
+        if (serverVersion.isLowerThan(Version.V1_16)) {
             legacyColorAdapter = new CodedColorAdapter();
         } else {
             legacyColorAdapter = new HexColorAdapter();

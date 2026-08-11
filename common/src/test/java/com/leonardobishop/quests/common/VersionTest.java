@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public final class VersionTest {
 
@@ -98,7 +99,9 @@ public final class VersionTest {
             "1.21.11-rc2-R0.1-SNAPSHOT",
             "1.21.11-rc3-R0.1-SNAPSHOT",
             "1.21.11-R0.1-SNAPSHOT",
-            "26.1.1.build.28-alpha"
+            "26.1.1.build.28-alpha",
+            "26.1.2.build.74-stable",
+            "26.2.build.111-stable"
     );
 
     @Test
@@ -153,5 +156,20 @@ public final class VersionTest {
         assertEquals(-1, Version.fromString("26.0.0").compareTo(Version.fromString("26.1")));
         assertEquals(3, Version.fromString("26.3.0").compareTo(Version.fromString("26")));
         assertEquals(-5, Version.fromString("26.0.5").compareTo(Version.fromString("26.5.0")));
+    }
+
+    @Test
+    void compareToBuildMetaData() {
+        // a build of a version is neither lower nor higher than the version itself
+        assertEquals(0, Version.fromString("26.2.build.111-stable").compareTo(Version.fromString("26.2")));
+        assertEquals(0, Version.fromString("26.2").compareTo(Version.fromString("26.2.build.111-stable")));
+
+        // builds of the same version are still ordered by their build numbers
+        assertTrue(Version.fromString("26.2.build.111-stable").isHigherThan(Version.fromString("26.2.build.92-stable")));
+
+        // release parts still take precedence over build metadata
+        assertTrue(Version.fromString("26.2.build.111-stable").isHigherThan(Version.fromString("26.1.2.build.74-stable")));
+        assertTrue(Version.fromString("26.1.1.build.28-alpha").isHigherThan(Version.fromString("1.21.11-R0.1-SNAPSHOT")));
+        assertTrue(Version.fromString("26.2.build.111-stable").isLowerThan(Version.fromString("26.2.1")));
     }
 }
