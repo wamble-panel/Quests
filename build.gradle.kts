@@ -66,12 +66,21 @@ tasks.register<Jar>("allJar") {
 fun gitCommitHash(): String {
     val execOutput = providers.exec {
         commandLine = "git rev-parse --verify --short HEAD".split(" ")
+
+        // the sources can be built outside of a git repository (e.g. downloaded as an archive)
+        // or without git installed at all, so we handle the failures ourselves
+        isIgnoreExitValue = true
     }
 
-    val gitCommitHashProvider = execOutput.standardOutput.asText
-    val gitCommitHashString = gitCommitHashProvider.getOrElse("unknown")
+    val gitCommitHashString = runCatching {
+        if (execOutput.result.get().exitValue != 0) {
+            return@runCatching "unknown"
+        }
 
-    return gitCommitHashString.trim()
+        execOutput.standardOutput.asText.getOrElse("unknown")
+    }.getOrDefault("unknown")
+
+    return gitCommitHashString.trim().ifEmpty { "unknown" }
 }
 
 val javaVersions = listOf(
